@@ -1,6 +1,19 @@
-from fastapi import FastAPI
+from contextlib import asynccontextmanager
 
+from fastapi import FastAPI
 from app.api.v1.health import router as health_router
 
-app = FastAPI(title="DockOps AI API")
+from app.core.database import engine
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    yield
+    await engine.dispose()
+
+
+app = FastAPI(
+    title="DockOps AI",
+    lifespan=lifespan,
+)
 app.include_router(health_router)

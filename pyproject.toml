@@ -12,7 +12,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["httpx", "pytest"]
+dev = ["httpx", "httpx2; python_version >= '3.11'", "pytest"]
 
 [tool.setuptools.packages.find]
 include = ["app*"]
