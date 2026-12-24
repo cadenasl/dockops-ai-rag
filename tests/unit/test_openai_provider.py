@@ -1,6 +1,10 @@
 import pytest
+import httpx2
 
 from app.schemas.llm import LLMResponse
+from openai import APITimeoutError, RateLimitError, InternalServerError, APIConnectionError
+from app.providers.llm.exceptions import LLMTimeoutError, LLMUnavailableError,LLMRateLimitError, LLMQuotaExceededError
+from tests.conftest import mock_openai_client
 
 
 @pytest.mark.anyio
@@ -49,3 +53,133 @@ async def test_exception_handling(openai_provider, mock_openai_client):
         input="Hello, world!",
         store=False,
     )
+@pytest.mark.anyio
+async def test_timeout_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+
+    original_error = APITimeoutError(request=request)
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMTimeoutError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+
+@pytest.mark.anyio
+async def test_rate_limit_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+    response = httpx2.Response(
+        429,
+        request=request
+    )
+    original_error = RateLimitError("Rate limit exceeded",response=response,body=None)
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMRateLimitError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+
+@pytest.mark.anyio
+async def test_internal_server_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+
+    response = httpx2.Response(
+        500,
+        request=request
+    )
+
+    original_error = InternalServerError("Internal server error", response=response, body=None)
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMUnavailableError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+
+@pytest.mark.anyio
+async def test_quota_exceeded_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+
+    response = httpx2.Response(
+        429,
+        request=request,
+    )
+
+    original_error = RateLimitError(
+        "Quota exceeded",
+        response=response,
+        body={"code": "insufficient_quota"},
+    )
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMQuotaExceededError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+
+@pytest.mark.anyio
+async def test_api_connection_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+            "POST",
+            "https://api.openai.com/v1/responses",
+        )
+    original_error = APIConnectionError(request=request)
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMUnavailableError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()

@@ -16,3 +16,5 @@ class LLMAuthenticationError(LLMProviderError):
 
 class LLMUnavailableError(LLMProviderError):
     pass
+class LLMQuotaExceededError(LLMProviderError):
+    pass
