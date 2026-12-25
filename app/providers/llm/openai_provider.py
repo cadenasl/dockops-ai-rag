@@ -2,7 +2,7 @@ from time import perf_counter
 
 from openai import  AsyncOpenAI, RateLimitError,APITimeoutError,APIConnectionError,InternalServerError,AuthenticationError,BadRequestError,APIError
 
-from app.providers.llm.exceptions import LLMQuotaExceededError, LLMRateLimitError, LLMTimeoutError, LLMAuthenticationError, LLMUnavailableError
+from app.providers.llm.exceptions import LLMInvalidRequestError, LLMQuotaExceededError, LLMRateLimitError, LLMTimeoutError, LLMAuthenticationError, LLMUnavailableError, LLMProviderError
 
 from app.schemas.llm import LLMResponse, TokenUsage
 
@@ -58,11 +58,11 @@ class OpenAIProvider:
                 "LLM provider unavailable"
             ) from exc
         except BadRequestError as exc:
-            raise LLMUnavailableError(
+            raise LLMInvalidRequestError(
                 "LLM provider bad request"
             ) from exc
         except APIError as exc:
-            raise LLMUnavailableError(
+            raise  LLMProviderError(
                 "LLM provider API error"
             ) from exc
 

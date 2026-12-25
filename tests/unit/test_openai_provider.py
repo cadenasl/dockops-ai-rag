@@ -2,9 +2,8 @@ import pytest
 import httpx2
 
 from app.schemas.llm import LLMResponse
-from openai import APITimeoutError, RateLimitError, InternalServerError, APIConnectionError
-from app.providers.llm.exceptions import LLMTimeoutError, LLMUnavailableError,LLMRateLimitError, LLMQuotaExceededError
-from tests.conftest import mock_openai_client
+from openai import APITimeoutError, RateLimitError, InternalServerError, APIConnectionError, AuthenticationError,BadRequestError,APIError
+from app.providers.llm.exceptions import LLMTimeoutError, LLMUnavailableError,LLMRateLimitError, LLMQuotaExceededError,LLMAuthenticationError,LLMInvalidRequestError, LLMProviderError
 
 
 @pytest.mark.anyio
@@ -182,4 +181,93 @@ async def test_api_connection_error_normalization(
 
     assert exc_info.value.__cause__ is original_error
 
+    mock_openai_client.responses.create.assert_awaited_once()
+    
+@pytest.mark.anyio
+async def test_authentication_error_normalization(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+    response = httpx2.Response(
+        401,
+        request=request,
+    )
+
+    original_error = AuthenticationError(
+        "Authentication failed",
+        response=response,
+        body=None,
+    )
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMAuthenticationError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+    
+@pytest.mark.anyio
+async def test_bad_request_error(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+    response = httpx2.Response(
+        400,
+        request=request,
+    )
+
+    original_error = BadRequestError(
+        "Bad request",
+        response=response,
+        body=None,
+    )
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMInvalidRequestError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+
+    mock_openai_client.responses.create.assert_awaited_once()
+@pytest.mark.anyio
+async def test_unhandled_api_error(
+    openai_provider,
+    mock_openai_client,
+):
+    request = httpx2.Request(
+        "POST",
+        "https://api.openai.com/v1/responses",
+    )
+  
+
+    original_error = APIError(
+        "API error",
+        request=request,
+        body=None,
+    )
+
+    mock_openai_client.responses.create.side_effect = (
+        original_error
+    )
+
+    with pytest.raises(LLMProviderError) as exc_info:
+        await openai_provider.generate("Hello")
+
+    assert exc_info.value.__cause__ is original_error
+    assert type(exc_info.value) is LLMProviderError
     mock_openai_client.responses.create.assert_awaited_once()

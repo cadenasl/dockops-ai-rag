@@ -18,3 +18,6 @@ class LLMUnavailableError(LLMProviderError):
     pass
 class LLMQuotaExceededError(LLMProviderError):
     pass
+
+class LLMInvalidRequestError(LLMProviderError):
+    pass

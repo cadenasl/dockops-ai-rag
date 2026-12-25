@@ -1,6 +1,8 @@
 from contextlib import asynccontextmanager
-
+import os
+from openai import AsyncOpenAI
 from fastapi import FastAPI
+from app.core.config import settings
 from app.api.v1.health import router as health_router
 
 from app.core.database import engine
@@ -8,8 +10,20 @@ from app.core.database import engine
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    yield
-    await engine.dispose()
+    try:
+        client = AsyncOpenAI(
+            api_key=settings.openai_api_key.get_secret_value(),
+            timeout=settings.openai_timeout,
+        )
+
+        try:
+            app.state.openai_client = client
+            yield
+        finally:
+            await client.close()
+
+    finally:
+        await engine.dispose()
 
 
 app = FastAPI(
