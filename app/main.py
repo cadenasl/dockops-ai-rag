@@ -1,6 +1,7 @@
 from contextlib import asynccontextmanager
-import os
 from openai import AsyncOpenAI
+from app.api.exception_handlers import llm_exception_handler
+from app.providers.llm.exceptions import LLMProviderError
 from fastapi import FastAPI
 from app.core.config import settings
 from app.api.v1.health import router as health_router
@@ -30,6 +31,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(
     title="DockOps AI",
     lifespan=lifespan,
+)
+app.add_exception_handler(
+    LLMProviderError,
+    llm_exception_handler,
 )
 app.include_router(health_router)
 app.include_router(

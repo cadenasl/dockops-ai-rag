@@ -4,7 +4,8 @@ from unittest.mock import AsyncMock, MagicMock
 from fastapi.testclient import TestClient
 from openai import AsyncOpenAI
 from sqlalchemy.ext.asyncio import AsyncSession
-
+from app.api.dependencies import get_assistant_service
+from app.services.assistant_service import AssistantService
 from app.main import app
 from app.core.database import get_db
 from app.providers.llm.openai_provider import OpenAIProvider
@@ -46,3 +47,27 @@ def client(mock_db):
             yield test_client
     finally:
         app.dependency_overrides.pop(get_db, None)
+
+@pytest.fixture
+def mock_assistant_service():
+    return AsyncMock(spec=AssistantService)
+
+
+@pytest.fixture
+def assistant_client(mock_assistant_service):
+
+    def override_assistant_service():
+        return mock_assistant_service
+
+    app.dependency_overrides[get_assistant_service] = (
+        override_assistant_service
+    )
+
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        app.dependency_overrides.pop(
+            get_assistant_service,
+            None,
+        )
