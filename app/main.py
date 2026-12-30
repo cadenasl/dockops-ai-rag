@@ -16,6 +16,7 @@ async def lifespan(app: FastAPI):
         client = AsyncOpenAI(
             api_key=settings.openai_api_key.get_secret_value(),
             timeout=settings.openai_timeout,
+            max_retries=0,
         )
 
         try:
