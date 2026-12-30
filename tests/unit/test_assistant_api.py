@@ -63,7 +63,7 @@ def test_invalid_question(
 
     assert response.status_code == 422
     assert response.json() is not None
-    assert response.json().get("detail") is not None
+    assert response.json()["detail"] is not None
     mock_assistant_service.generate_answer.assert_not_awaited()
 
 @pytest.mark.parametrize(
@@ -131,3 +131,6 @@ def test_provider_error_response(
 
     assert response.status_code == expected_status
     assert response.json() == {"detail": expected_detail}
+    mock_assistant_service.generate_answer.assert_awaited_once_with(
+    "What is a loading dock?"
+)
