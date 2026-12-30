@@ -1,6 +1,6 @@
 from pydantic import SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from pydantic import SecretStr
+from pydantic import SecretStr, Field
 
 
 class Settings(BaseSettings):
@@ -13,6 +13,7 @@ class Settings(BaseSettings):
     openai_api_key: SecretStr
     openai_model: str = "gpt-4.1-mini"
     openai_timeout: float = 30.0
+    llm_request_timeout: float = Field(default=30.0, gt=0)
 
 
 settings = Settings() # pyright: ignore[reportCallIssue]
