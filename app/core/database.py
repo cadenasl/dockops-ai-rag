@@ -1,4 +1,8 @@
 from collections.abc import AsyncIterator
+from sqlalchemy.orm import DeclarativeBase
+
+class Base(DeclarativeBase):
+    pass
 
 from sqlalchemy.ext.asyncio import (
     AsyncSession,
